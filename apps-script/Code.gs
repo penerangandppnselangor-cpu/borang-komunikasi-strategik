@@ -22,6 +22,7 @@ function doPost(e) {
       if (k === '_cap_masa') return new Date();
       let v = p[k] == null ? '' : String(p[k]).slice(0, 5000).trim();
       if (NOMBOR.includes(k) && v !== '' && !isNaN(v)) return Number(v);
+      if (k === 'tarikh_mula' && /^\d{4}-\d{2}-\d{2}$/.test(v)) return Utilities.parseDate(v, 'Asia/Kuala_Lumpur', 'yyyy-MM-dd');
       if (/^[=+\-@]/.test(v)) v = "'" + v;
       return v;
     });
