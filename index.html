@@ -7,7 +7,8 @@
 <meta name="description" content="Borang laporan kawasan Sektor Komunikasi Strategik – Dewan Pemuda PAS Negeri Selangor">
 <meta property="og:title" content="Borang Pembentangan Sektor Komunikasi Strategik">
 <meta property="og:description" content="Isi laporan kawasan parlimen anda.">
-<meta property="og:image" content="images/og.jpg">
+<meta property="og:image" content="https://dashboard.pemudapasselangor.comimages/og.jpg">
+<meta name="robots" content="noindex">
 <meta name="theme-color" content="#0f6b2f">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -507,8 +508,8 @@ footer{text-align:center;font-size:.78rem;color:var(--teks-lembut);margin-top:30
     e.preventDefault();
     amaran.classList.remove('buka');
     if(!sahkan()) return;
-    const url = (window.BORANG_CONFIG||{}).SCRIPT_URL || '';
-    if(!/^https:\/\/script\.google\.com\//.test(url)){
+    const url = (window.BORANG_CONFIG||{}).SUBMIT_URL || '';
+    if(!/^https:\/\//.test(url)){
       amaran.textContent = 'Borang belum disambungkan ke Google Sheet. Sila hubungi pentadbir.';
       amaran.classList.add('buka'); return;
     }
@@ -516,15 +517,26 @@ footer{text-align:center;font-size:.78rem;color:var(--teks-lembut);margin-top:30
     btn.disabled = true; btn.classList.add('memuat');
     btn.querySelector('.lbl-btn').textContent = 'Menghantar...';
     try{
+      data.dihantar_pada = new Date().toISOString();
       const res = await fetch(url, {method:'POST', body:new URLSearchParams(data)});
-      const out = await res.json();
-      if(!out.ok) throw new Error(out.error || 'Ralat tidak diketahui');
+      if(!res.ok) throw new Error('HTTP ' + res.status);
+      let out = {}; try { out = await res.json(); } catch(_) {}
+      if(out.ok === false || (out.status && out.status !== 'success')) throw new Error(out.error || 'Ralat pelayan');
       f.style.display = 'none';
       document.querySelector('.progress').style.display = 'none';
       document.getElementById('berjaya-teks').textContent = `Laporan bagi ${data.kawasan} telah diterima dan disimpan.`;
       document.getElementById('berjaya').classList.add('buka');
       window.scrollTo({top:0, behavior:'smooth'});
     }catch(err){
+      // Permintaan POST ringkas tetap sampai walaupun pelayar sekat bacaan respons (CORS).
+      if(err instanceof TypeError && navigator.onLine){
+        f.style.display = 'none';
+        document.querySelector('.progress').style.display = 'none';
+        document.getElementById('berjaya-teks').textContent = `Laporan bagi ${data.kawasan} telah dihantar.`;
+        document.getElementById('berjaya').classList.add('buka');
+        window.scrollTo({top:0, behavior:'smooth'});
+        return;
+      }
       amaran.textContent = 'Maaf, laporan gagal dihantar. Semak sambungan internet dan cuba lagi. (' + err.message + ')';
       amaran.classList.add('buka');
     }finally{
